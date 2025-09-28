@@ -8,8 +8,13 @@ import 'package:intl/intl.dart';
 
 class DetallePedidoScreen extends StatefulWidget {
   final Pedido pedido;
+  final Usuario? usuario; // Usuario opcional si ya lo tenemos
 
-  const DetallePedidoScreen({super.key, required this.pedido});
+  const DetallePedidoScreen({
+    super.key,
+    required this.pedido,
+    this.usuario,
+  });
 
   @override
   State<DetallePedidoScreen> createState() => _DetallePedidoScreenState();
@@ -49,30 +54,16 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
     });
 
     try {
-      if (widget.pedido.idPedido == null) {
-        throw Exception('ID de pedido no proporcionado.');
-      }
+      _pedido = widget.pedido;
+      _usuario = widget.usuario; // Usar usuario pasado si existe
 
-      final pedidoCompleto =
-          await _pedidoService.getPedidoById(widget.pedido.idPedido!);
-      _pedido = pedidoCompleto;
-
-      if (_pedido!.idUsuario == null) {
-        throw Exception('ID de usuario no proporcionado.');
-      }
-
-      final usuario = await _pedidoService.getUsuario(_pedido!.idUsuario!);
-      if (usuario == null) throw Exception('Usuario no encontrado');
-      _usuario = usuario;
-
-      final detalles =
-          await _pedidoService.getDetallesPedido(_pedido!.idPedido!);
+      // Solo obtenemos detalles de productos
+      final detalles = await _pedidoService.getDetallesPedido(_pedido!.idPedido!);
 
       List<Map<String, dynamic>> tempDetalles = [];
       for (var detalle in detalles) {
         if (detalle.idProducto != null) {
-          final producto =
-              await _pedidoService.getProducto(detalle.idProducto!);
+          final producto = await _pedidoService.getProducto(detalle.idProducto!);
           if (producto != null) {
             tempDetalles.add({'detalle': detalle, 'producto': producto});
           }
@@ -150,8 +141,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
                         const SizedBox(height: 16),
                         _buildDeliveryDetailsCard(),
                         const SizedBox(height: 24),
-                        _buildSectionTitle(
-                            'Productos del Pedido', Icons.shopping_bag_outlined),
+                        _buildSectionTitle('Productos del Pedido', Icons.shopping_bag_outlined),
                         const SizedBox(height: 12),
                         ..._buildProductDetailsList(),
                       ],
@@ -161,6 +151,7 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
     );
   }
 
+  // --- Métodos de UI (idénticos al tuyo) ---
   Widget _buildSectionTitle(String title, IconData icon) {
     return Row(
       children: [
@@ -568,7 +559,6 @@ class _DetallePedidoScreenState extends State<DetallePedidoScreen> {
                 ],
               ),
               const SizedBox(height: 12),
-              // Mostrar color y talla
               Text(
                 'Color: ${detalle.color ?? '-'} | Talla: ${detalle.talla ?? '-'}',
                 style: const TextStyle(

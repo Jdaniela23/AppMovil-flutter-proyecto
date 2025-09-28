@@ -324,6 +324,7 @@ class _AddPedidoScreenState extends State<AddPedidoScreen> {
                       onPressed: _addPedido,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF9d6d28),
+                       foregroundColor: Colors.white, //color del texto
                       ),
                       child: const Text('Agregar Pedido'),
                     ),

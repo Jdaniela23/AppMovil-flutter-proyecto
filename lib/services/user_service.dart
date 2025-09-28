@@ -3,7 +3,7 @@ import 'package:http/http.dart' as http;
 import '../models/usuario.dart';
 
 class UserService {
-  final String _baseUrl = "http://10.0.2.2:5068/api/usuarios";
+  final String _baseUrl = "http://192.168.1.7:5282/api/usuarios";
 
   Future<List<Usuario>> getUsuarios() async {
     try {

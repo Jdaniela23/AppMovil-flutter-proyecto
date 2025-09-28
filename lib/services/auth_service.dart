@@ -10,11 +10,19 @@ import 'package:flutter/material.dart';
 
 const String _baseUrl = 'http://192.168.1.7:5282/api';
 
-
 class AuthService extends ChangeNotifier {
   final Dio _dio = Dio();
 
   AuthService() {
+    // >>>>> INICIO DEL CAMBIO CRÍTICO: Configurar Tiempos de Espera <<<<<
+    _dio.options.connectTimeout = const Duration(
+      seconds: 15,
+    ); // Dar 15s para establecer conexión
+    _dio.options.receiveTimeout = const Duration(
+      seconds: 15,
+    ); // Dar 15s para recibir respuesta
+    // >>>>> FIN DEL CAMBIO CRÍTICO <<<<<
+
     _dio.interceptors.add(
       LogInterceptor(responseBody: true, requestBody: true),
     );
@@ -265,13 +273,17 @@ class AuthService extends ChangeNotifier {
 
   // --- MÉTODO PARA REGISTRAR UN NUEVO USUARIO (CON COMPRESIÓN DE IMAGEN) ---
   Future<Map<String, dynamic>?> register(Map<String, dynamic> userData) async {
-    print('FLUTTER DEBUG: [AuthService.register] Inicio del método de registro con JSON/Base64.');
+    print(
+      'FLUTTER DEBUG: [AuthService.register] Inicio del método de registro con JSON/Base64.',
+    );
 
     try {
       String? base64Image;
       if (userData.containsKey('Foto') && userData['Foto'] != null) {
         final File profileImage = userData['Foto'];
-        print('FLUTTER DEBUG: [AuthService.register] Procesando imagen para compresión...');
+        print(
+          'FLUTTER DEBUG: [AuthService.register] Procesando imagen para compresión...',
+        );
         final Directory tempDir = await getTemporaryDirectory();
         final String targetPath =
             '${tempDir.path}/compressed_profile_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
@@ -317,8 +329,12 @@ class AuthService extends ChangeNotifier {
         'Foto': base64Image,
       };
 
-      print('FLUTTER DEBUG: [AuthService.register] Enviando solicitud a: $_baseUrl/Auth/register');
-      print('FLUTTER DEBUG: [AuthService.register] Cuerpo completo de la petición:');
+      print(
+        'FLUTTER DEBUG: [AuthService.register] Enviando solicitud a: $_baseUrl/Auth/register',
+      );
+      print(
+        'FLUTTER DEBUG: [AuthService.register] Cuerpo completo de la petición:',
+      );
       print(jsonEncode(requestBody));
 
       final response = await _dio.post(
@@ -332,17 +348,25 @@ class AuthService extends ChangeNotifier {
         ),
       );
 
-      print('FLUTTER DEBUG: [AuthService.register] Respuesta recibida. Status Code: ${response.statusCode}');
-      print('FLUTTER DEBUG: [AuthService.register] Cuerpo de la respuesta: ${response.data}');
+      print(
+        'FLUTTER DEBUG: [AuthService.register] Respuesta recibida. Status Code: ${response.statusCode}',
+      );
+      print(
+        'FLUTTER DEBUG: [AuthService.register] Cuerpo de la respuesta: ${response.data}',
+      );
 
       if (response.statusCode == 200 || response.statusCode == 201) {
         final Map<String, dynamic> responseData =
             response.data as Map<String, dynamic>;
-        print('FLUTTER DEBUG: [AuthService.register] Registro exitoso. Procesando respuesta...');
+        print(
+          'FLUTTER DEBUG: [AuthService.register] Registro exitoso. Procesando respuesta...',
+        );
         final String? token = responseData['token'];
         if (token != null) {
           await saveToken(token);
-          print('FLUTTER DEBUG: [AuthService.register] Token guardado en SharedPreferences: $token');
+          print(
+            'FLUTTER DEBUG: [AuthService.register] Token guardado en SharedPreferences: $token',
+          );
         }
         return responseData;
       } else {
@@ -420,7 +444,9 @@ class AuthService extends ChangeNotifier {
 
   // --- MÉTODO PARA OBTENER LOS BARRIOS CON SUS IDs ---
   Future<Map<String, int>> getBarriosWithIds() async {
-    print('FLUTTER DEBUG: [AuthService.getBarriosWithIds] Intentando obtener barrios de: $_baseUrl/Barrios');
+    print(
+      'FLUTTER DEBUG: [AuthService.getBarriosWithIds] Intentando obtener barrios de: $_baseUrl/Barrios',
+    );
     try {
       final response = await _dio.get('$_baseUrl/Barrios');
       if (response.statusCode == 200) {
@@ -429,56 +455,63 @@ class AuthService extends ChangeNotifier {
         for (var item in data) {
           barrioMap[item['nombre'].toString()] = item['id'] as int;
         }
-        print('FLUTTER DEBUG: [AuthService.getBarriosWithIds] Barrios cargados: ${barrioMap.keys.toList()}');
+        print(
+          'FLUTTER DEBUG: [AuthService.getBarriosWithIds] Barrios cargados: ${barrioMap.keys.toList()}',
+        );
         return barrioMap;
       } else {
-        print('FLUTTER DEBUG: [AuthService.getBarriosWithIds] Error al obtener barrios (${response.statusCode}): ${response.data}');
+        print(
+          'FLUTTER DEBUG: [AuthService.getBarriosWithIds] Error al obtener barrios (${response.statusCode}): ${response.data}',
+        );
         return {};
       }
     } on DioException catch (e) {
-      print('FLUTTER DEBUG: [AuthService.getBarriosWithIds] DioException al obtener barrios: ${e.response?.statusCode}');
+      print(
+        'FLUTTER DEBUG: [AuthService.getBarriosWithIds] DioException al obtener barrios: ${e.response?.statusCode}',
+      );
       return {};
     }
   }
 
-// --- MÉTODO PARA OBTENER LOS TIPOS DE DOCUMENTO CON SUS IDs ---
-Future<Map<String, int>> getDocumentTypesWithIds() async {
-  print('FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] Intentando obtener tipos de documento de: $_baseUrl/Auth/TipoDocumento');
-  try {
-    final response = await _dio.get('$_baseUrl/Auth/TipoDocumento');
-    if (response.statusCode == 200) {
-      final List<dynamic> data = response.data;
-      Map<String, int> docTypeMap = {};
-      for (var item in data) {
-        docTypeMap[item['tipo'].toString()] = item['id'] as int;
+  // --- MÉTODO PARA OBTENER LOS TIPOS DE DOCUMENTO CON SUS IDs ---
+  Future<Map<String, int>> getDocumentTypesWithIds() async {
+    print(
+      'FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] Intentando obtener tipos de documento de: $_baseUrl/Auth/TipoDocumento',
+    );
+    try {
+      final response = await _dio.get('$_baseUrl/Auth/TipoDocumento');
+      if (response.statusCode == 200) {
+        final List<dynamic> data = response.data;
+        Map<String, int> docTypeMap = {};
+        for (var item in data) {
+          docTypeMap[item['tipo'].toString()] = item['id'] as int;
+        }
+        print(
+          'FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] Tipos de documento cargados: ${docTypeMap.keys.toList()}',
+        );
+        return docTypeMap;
+      } else {
+        print(
+          'FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] Error al obtener tipos de documento (${response.statusCode}): ${response.data}',
+        );
+        return {};
       }
-      print('FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] Tipos de documento cargados: ${docTypeMap.keys.toList()}');
-      return docTypeMap;
-    } else {
-      print('FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] Error al obtener tipos de documento (${response.statusCode}): ${response.data}');
+    } on DioException catch (e) {
+      print(
+        'FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] DioException al obtener tipos de documento: ${e.response?.statusCode}',
+      );
       return {};
     }
-  } on DioException catch (e) {
-    print('FLUTTER DEBUG: [AuthService.getDocumentTypesWithIds] DioException al obtener tipos de documento: ${e.response?.statusCode}');
-    return {};
   }
-}
-  // --- MÉTODO PARA OBTENER TODOS LOS DATOS DEL PERFIL DEL USUARIO ---
-  Future<Map<String, dynamic>?> getUserProfile(String? userId) async {
-    if (userId == null) {
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] userId es nulo. No se puede obtener el perfil.');
-      return null;
-    }
 
+  // === OBTENER PERFIL ===
+  Future<Map<String, dynamic>?> getUserProfile() async {
     final token = await getToken();
-    if (token == null) {
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] No hay token. No se puede obtener el perfil.');
-      return null;
-    }
+    if (token == null) return null;
 
     try {
       final response = await _dio.get(
-        '$_baseUrl/Auth/profile/$userId',
+        '$_baseUrl/Usuarios/MiPerfil',
         options: Options(
           headers: {
             'Authorization': 'Bearer $token',
@@ -488,30 +521,19 @@ Future<Map<String, int>> getDocumentTypesWithIds() async {
       );
 
       if (response.statusCode == 200) {
-        final userData = response.data as Map<String, dynamic>;
-        print('FLUTTER DEBUG: [AuthService.getUserProfile] Perfil obtenido con éxito: ${userData.keys.toList()}');
-        return userData;
+        return response.data as Map<String, dynamic>;
       }
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] Fallo al obtener perfil. Status: ${response.statusCode}');
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] Response data: ${response.data}');
-      return null;
-    } on DioException catch (e) {
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] DioException al obtener perfil: ${e.response?.statusCode}');
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] Response data: ${e.response?.data}');
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] Message: ${e.message}');
       return null;
     } catch (e) {
-      print('FLUTTER DEBUG: [AuthService.getUserProfile] Error inesperado al obtener perfil: $e');
+      print('Error al obtener perfil: $e');
       return null;
     }
   }
 
-  // --- MÉTODO PARA ACTUALIZAR EL PERFIL ---
+  // === ACTUALIZAR PERFIL ===
   Future<bool> updateProfile({
-    required String email,
-    required String userName,
-    File? newProfileImageFile,
-    String? currentProfileImageBase64,
+    String? email,
+    String? userName,
     String? nombreCliente,
     String? apellidoCliente,
     String? telefono,
@@ -519,100 +541,56 @@ Future<Map<String, int>> getDocumentTypesWithIds() async {
     String? tipoDocumento,
     String? barrio,
     String? direccion,
+    String? currentProfileImageBase64,
+    File? newProfileImageFile,
+    int? idBarrio,
   }) async {
     final token = await getToken();
-    if (token == null) {
-      print('FLUTTER DEBUG: [AuthService.updateProfile] No hay token de autenticación.');
-      return false;
-    }
+    if (token == null) return false;
 
-    String? finalImageBase64;
-
+    String? fotoBase64;
     if (newProfileImageFile != null) {
-      print('FLUTTER DEBUG: [AuthService.updateProfile] Procesando nueva imagen para compresión...');
-      final Directory tempDir = await getTemporaryDirectory();
-      final String targetPath =
-          '${tempDir.path}/compressed_profile_image_${DateTime.now().millisecondsSinceEpoch}.jpg';
-
-      XFile? compressedXFile = await FlutterImageCompress.compressAndGetFile(
-        newProfileImageFile.path,
-        targetPath,
-        minWidth: 800,
-        minHeight: 600,
-        quality: 80,
-        format: CompressFormat.jpeg,
-      );
-
-      if (compressedXFile != null) {
-        File compressedFile = File(compressedXFile.path);
-        List<int> imageBytes = await compressedFile.readAsBytes();
-        finalImageBase64 = base64Encode(imageBytes);
-        print('FLUTTER DEBUG: [AuthService.updateProfile] Nueva imagen comprimida y codificada a Base64.');
-        await compressedFile.delete();
-      } else {
-        print('FLUTTER DEBUG: [AuthService.updateProfile] Fallo al comprimir la nueva imagen.');
-        finalImageBase64 = currentProfileImageBase64;
-      }
-    } else {
-      finalImageBase64 = currentProfileImageBase64;
+      final bytes = await newProfileImageFile.readAsBytes();
+      fotoBase64 = base64Encode(bytes);
+    } else if (currentProfileImageBase64 != null) {
+      fotoBase64 = currentProfileImageBase64;
     }
+
+    final data = {
+      if (email != null) 'Email': email,
+      if (userName != null) 'NombreUsuario': userName,
+      if (nombreCliente != null) 'NombreCompleto': nombreCliente,
+      if (apellidoCliente != null) 'Apellido': apellidoCliente,
+      if (telefono != null) 'NumeroContacto': telefono,
+      if (documento != null) 'Documento': documento,
+      if (tipoDocumento != null) 'Tipo_Documento': tipoDocumento,
+      if (direccion != null) 'Direccion': direccion,
+      if (idBarrio != null) 'Id_Barrio': idBarrio,
+      if (fotoBase64 != null) 'FotoBase64': fotoBase64,
+    };
 
     try {
-      final Map<String, dynamic> updateData = {
-        'Email': email,
-        'NombreUsuario': userName,
-        'NombreCliente': nombreCliente,
-        'ApellidoCliente': apellidoCliente,
-        'Celular': telefono,
-        'Documento': documento,
-        'TipoDocumento': tipoDocumento,
-        'Barrio': barrio,
-        'Direccion': direccion,
-        'Foto': finalImageBase64,
-      };
-
-      print('FLUTTER DEBUG: [AuthService.updateProfile] Datos JSON a enviar (parcial):');
-      print('FLUTTER DEBUG:   Email: ${updateData['Email']}');
-      print('FLUTTER DEBUG:   NombreUsuario: ${updateData['NombreUsuario']}');
-      print('FLUTTER DEBUG:   Foto Base64: ${updateData['Foto'] != null ? 'Presente, Longitud: ${updateData['Foto'].length}' : 'Ausente'}');
-
       final response = await _dio.put(
-        '$_baseUrl/Auth/update-profile',
-        data: updateData,
+        '$_baseUrl/Usuarios/ActualizarPerfil',
+        data: jsonEncode(data),
         options: Options(
           headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
             'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
           },
         ),
       );
 
-      if (response.statusCode == 200) {
-        print('FLUTTER DEBUG: [AuthService.updateProfile] Perfil actualizado con éxito.');
-        return true;
-      } else {
-        print('FLUTTER DEBUG: [AuthService.updateProfile] Error al actualizar perfil: ${response.statusCode}');
-        print('FLUTTER DEBUG: [AuthService.updateProfile] Respuesta del servidor: ${response.data}');
-        return false;
-      }
-    } on DioException catch (e) {
-      print('FLUTTER DEBUG: [AuthService.updateProfile] DioException capturada:');
-      print('FLUTTER DEBUG:   Status Code: ${e.response?.statusCode}');
-      print('FLUTTER DEBUG:   Response data: ${e.response?.data}');
-      print('FLUTTER DEBUG:   Message: ${e.message}');
-      return false;
+      return response.statusCode == 200;
     } catch (e) {
-      print('FLUTTER DEBUG: [AuthService.updateProfile] Error inesperado: $e');
+      print('Error al actualizar perfil: $e');
       return false;
     }
   }
 
-  // --- Método getUserProfileImageUrl
   Future<String?> getUserProfileImageBase64() async {
-    final userId = await getUserIdFromToken();
-    if (userId == null) return null;
-    final profileData = await getUserProfile(userId);
+    // Ya no necesitas obtener el userId
+    final profileData = await getUserProfile();
     return profileData?['Foto'] as String?;
   }
 }
